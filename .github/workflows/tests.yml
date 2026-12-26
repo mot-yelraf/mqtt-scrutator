@@ -12,7 +12,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python: ['3.10', '3.14']
-    runs-on: ${{ matrix.os }}
+    # Keep the macOS test coverage across both GitHub-hosted runner architectures.
+    runs-on: ${{ matrix.os == 'macos-latest' && matrix.python == '3.10' && 'macos-26-intel' || matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1; Node 24
         with:
