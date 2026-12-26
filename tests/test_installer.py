@@ -135,6 +135,7 @@ def test_installer_destination_selection(tmp_path, monkeypatch, explicit):
 
     calls = []
     monkeypatch.setattr(installer, 'select_destination', choose)
+    monkeypatch.setattr(installer, 'select_python', lambda _: tmp_path / 'python')
     monkeypatch.setattr(installer, 'install', lambda source, path, **kw:
                         calls.append(path) or path / 'release')
     installer.main()
