@@ -388,11 +388,11 @@ def verify(browser: Browser, origin: str, stack: ExitStack, root: Path, args) ->
     desktop = page.viewport_size
     for width in (1440, 1040, 800, 760, 600, 390, 320):
         page.set_viewport_size({"width": width, "height": 800})
-        assert brand_title.evaluate("""el => {
-            const text = document.createRange();
-            text.selectNodeContents(el);
-            return text.getClientRects().length === 1 && el.scrollWidth <= el.clientWidth;
-        }"""), f"Sidebar title wraps or clips at {width}px"
+        expect(brand_title).to_have_css("white-space", "nowrap")
+        content, available = brand_title.evaluate("el => [el.scrollWidth, el.clientWidth]")
+        assert content <= available, (
+            f"Sidebar title needs {content}px at {width}px ({available}px available)"
+        )
     page.set_viewport_size(desktop)
     header = page.locator(".topbar")
     expect(header.get_by_role("heading", name="Broker activity")).to_be_visible()
