@@ -31,7 +31,7 @@ jobs:
       - run: python scripts/playwright_verify.py
       - run: python scripts/verify_clone.py
       - run: python scripts/verify_lan.py
-      - run: python scripts/verify_install.py
+      - run: python scripts/verify_install.py --python python
       - run: python -m build
 
   dependency-review:
