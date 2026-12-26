@@ -1,0 +1,16 @@
+{
+  "id": "/mqtt-profiler",
+  "name": "MQTT Scrutator",
+  "short_name": "MQTT Scrutator",
+  "description": "Live MQTT broker activity and topic summaries.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#111a29",
+  "background_color": "#0c1320",
+  "icons": [
+    {"src": "icons/pwaf-android-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/pwaf-android-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/pwaf-android-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

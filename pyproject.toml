@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mqtt-scrutator"
+dynamic = ["version", "dependencies", "optional-dependencies"]
+requires-python = ">=3.10"
+description = "Live MQTT broker activity and topic summaries"
+readme = "README.md"
+license = "GPL-3.0-only"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+
+[tool.setuptools.dynamic]
+version = {attr = "pwaf_foundation.__version__"}
+dependencies = {file = ["requirements.txt"]}
+optional-dependencies.dev = {file = ["requirements-test.txt"]}
+optional-dependencies.desktop = {file = ["requirements-desktop.txt"]}
+
+[tool.setuptools.packages.find]
+include = ["pwaf_foundation*", "app*"]
+
+[tool.setuptools.package-data]
+pwaf_foundation = ["templates/*.html", "static/*.css", "static/*.js",
+  "static/*.webmanifest", "static/icons/*", "static/icons/*/*", "static/launchers/*"]
+app = ["identity.json", "templates/*.html", "static/*", "static/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.coverage.run]
+source = ["pwaf_foundation", "app"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 95

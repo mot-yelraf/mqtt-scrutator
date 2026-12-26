@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MQTT Scrutator">
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="#111a29"/>
+  <g id="mark">
+    <path d="M153 256h57l38-75 37 146 34-71h42" fill="none" stroke="#88dafa"
+          stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="147" cy="256" r="22" fill="#88dafa"/>
+    <circle cx="365" cy="256" r="22" fill="#88dafa"/>
+  </g>
+</svg>

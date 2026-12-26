@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block theme_color %}#111a29{% endblock %}
+{% block brand_text %}
+<span class="brand-text">
+  <span data-app-name>{{ settings.app_name }}</span>
+  <small class="brand-version">{{ request.app.version }}</small>
+</span>
+{% endblock %}
+{% block sidebar_caption %}{% endblock %}
+{% block sidebar_navigation %}
+<button type="button" id="open-settings" class="secondary sidebar-settings"
+        aria-haspopup="dialog" aria-controls="settings-dialog">{{ tr("Settings") }}</button>
+{% endblock %}
+{% block topbar_heading %}
+<div class="activity-heading">
+  <h1>{{ tr("Broker activity") }}</h1>
+  <p>{{ tr("Live MQTT traffic, topic patterns, and broker telemetry.") }}</p>
+</div>
+{% endblock %}
+{% block topbar_toolbar %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('app_static', path='profiler.css') }}">
+{% endblock %}
+{% block content %}
+<div class="profiler" data-voice-condition="{{ settings.voice_condition }}"
+     data-voice-action="{{ settings.voice_action }}">
+  <p id="page-status" class="message" role="status" hidden></p>
+  <p id="voice-status" class="visually-hidden" role="status"></p>
+  <div class="dashboard">
+    <section class="monitor-panel panel" aria-labelledby="brokers-heading">
+      <div class="panel-heading">
+        <h2 id="brokers-heading">{{ tr("Brokers") }}</h2>
+        <span id="broker-count" class="pill">0</span>
+      </div>
+      <p id="no-brokers" class="subtle">{{ tr("No brokers connected") }}</p>
+      <div id="broker-list" class="broker-list"></div>
+      <div class="broker-controls">
+        <div class="broker-actions">
+          <button type="button" class="secondary" id="open-broker" aria-haspopup="dialog"
+                  aria-controls="broker-dialog">{{ tr("Add") }}</button>
+          <button type="button" class="secondary" id="edit-broker" disabled aria-haspopup="dialog"
+                  aria-controls="broker-dialog">{{ tr("Filters") }}</button>
+          <button type="button" class="secondary" id="remove-broker" disabled>{{ tr("Remove") }}</button>
+        </div>
+        <div class="monitor-actions" id="monitor-actions" role="group" hidden
+             aria-label="{{ tr('Monitoring controls') }}">
+          <button type="button" class="secondary toolbar-icon" id="toggle-monitor"
+                  aria-label="{{ tr('Pause monitoring') }}" title="{{ tr('Pause monitoring') }}">
+            <span class="monitor-playback" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="secondary toolbar-icon" id="restart-monitor"
+                  aria-label="{{ tr('Restart monitoring') }}" title="{{ tr('Restart monitoring') }}">
+            <span class="monitor-restart" aria-hidden="true">↻</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="empty panel" id="dashboard-empty" aria-labelledby="empty-title">
+      <span class="empty-mark" aria-hidden="true">•••</span>
+      <h2 id="empty-title">{{ tr("Connect your first broker") }}</h2>
+      <p>{{ tr("Enter a broker address to start observing messages and discovering active topics.") }}</p>
+    </section>
+
+    <section class="detail" id="broker-detail" aria-label="{{ tr('Selected broker') }}" hidden>
+      <section class="panel connection-panel" aria-labelledby="broker-name">
+        <h2 id="broker-name"></h2>
+        <p id="broker-endpoint" class="mono subtle"></p>
+        <p id="broker-status" class="subtle" hidden></p>
+        <p id="credential-storage" class="subtle" hidden>{{ tr("The system credential store is unavailable. Credentials are kept for this session.") }}</p>
+        <button type="button" class="secondary" id="connect-broker" aria-haspopup="dialog"
+                aria-controls="broker-dialog" hidden>{{ tr("Enter credentials") }}</button>
+        <div class="filter-status">
+          <span><code id="traffic-filter"></code> <span id="traffic-status"></span></span>
+          <span><code>$SYS/#</code> <span id="system-status"></span></span>
+        </div>
+        <div class="broker-telemetry">
+          <h3>{{ tr("Broker telemetry") }}</h3>
+          <p class="subtle">{{ tr("Counts reported by the broker through $SYS.") }}</p>
+          <dl class="broker-metrics">
+            <div>
+              <dt>{{ tr("Connected clients") }}</dt><dd id="connected-clients">—</dd>
+              <dt class="observed-topic-title">{{ tr("Observed Topics") }}</dt>
+              <dd><ul id="observed-topic-prefixes" aria-label="{{ tr('Observed Topics') }}"><li>—</li></ul></dd>
+            </div>
+            <div><dt>{{ tr("Subscriptions") }}</dt><dd id="subscriptions">—</dd></div>
+            <div><dt>{{ tr("Retained messages") }}</dt><dd id="retained-messages">—</dd></div>
+          </dl>
+          <p id="metric-age" class="subtle telemetry-note"></p>
+          <div class="observation-grid">
+            <div id="client-activity" hidden>
+              <h3>{{ tr("Observed clients") }}</h3>
+              <ul id="client-rows" class="observations"></ul>
+            </div>
+            <div id="subscription-activity" hidden>
+              <h3>{{ tr("Subscription activity") }}</h3>
+              <ul id="subscription-rows" class="observations"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel data-panel" aria-labelledby="topic-title">
+        <div class="section-heading">
+          <div><h2 id="topic-title">{{ tr("Topics") }}</h2><p id="topic-help" class="subtle"></p></div>
+          <label class="search"><span class="visually-hidden">{{ tr("Search topics") }}</span>
+          <input id="topic-search" type="search" maxlength="320" placeholder="{{ tr('Search topics') }}"></label>
+        </div>
+        <div class="topic-layout">
+          <div>
+            <div class="table-scroll" tabindex="0" role="region" aria-label="{{ tr('Topics') }}">
+              <table>
+                <thead><tr><th scope="col">{{ tr("Topic") }}</th><th scope="col">{{ tr("Live / retained") }}</th><th scope="col">{{ tr("Typical gap") }}</th><th scope="col">{{ tr("Last seen") }}</th></tr></thead>
+                <tbody id="topic-rows"></tbody>
+              </table>
+            </div>
+            <p id="no-topics" class="table-empty subtle"></p>
+          </div>
+          <section id="topic-payload" class="topic-payload" aria-labelledby="payload-title">
+            <h3 id="payload-title">{{ tr("Last payload") }}</h3>
+            <p id="payload-status" class="subtle">{{ tr("Select a topic to view its last payload.") }}</p>
+            <div id="payload-detail" hidden>
+              <p id="payload-topic" class="mono"></p>
+              <p id="payload-meta" class="subtle"></p>
+              <pre tabindex="0" aria-labelledby="payload-title payload-topic"><code id="payload-value"></code></pre>
+              <p id="payload-truncated" class="subtle" hidden>{{ tr("Payload preview truncated.") }}</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="panel traffic-chart" aria-labelledby="trend-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="trend-title">{{ tr("Traffic trend") }}</h2>
+            <p class="subtle" id="trend-description"></p>
+          </div>
+          <span id="trend-peak" class="subtle"></span>
+        </div>
+        <div id="trend" class="trend" role="img" aria-label="{{ tr('Waiting for traffic data') }}"></div>
+        <div class="trend-scale" aria-hidden="true"><span id="trend-start"></span><span id="trend-middle"></span><span id="trend-end"></span></div>
+      </section>
+
+      <div class="metrics">
+        <div class="panel metric"><span>{{ tr("Messages / sec") }}</span><strong id="message-rate">—</strong><small>{{ tr("Up to 10 seconds") }}</small></div>
+        <div class="panel metric"><span>{{ tr("Live messages") }}</span><strong id="message-total">—</strong><small id="byte-total"></small></div>
+        <div class="panel metric"><span>{{ tr("Observed topics") }}</span><strong id="topic-count">—</strong><small id="retained-total"></small></div>
+      </div>
+
+    </section>
+  </div>
+</div>
+
+<dialog id="broker-dialog" aria-labelledby="add-title">
+  <form id="broker-form">
+    <div class="section-heading">
+      <div><h2 id="add-title">{{ tr("Add broker") }}</h2><p id="broker-form-context" class="subtle">{{ tr("Use the address reachable from this server.") }}</p></div>
+    </div>
+    <div class="broker-form-body">
+      <fieldset id="broker-connection">
+        <label>{{ tr("Display name (optional)") }} <input name="name" maxlength="64" placeholder="{{ tr('Home broker') }}"></label>
+        <div class="form-columns">
+          <label>{{ tr("Hostname or IP") }} <input name="host" required maxlength="253" placeholder="broker.example" spellcheck="false" autofocus></label>
+          <label>{{ tr("MQTT port") }} <input name="port" required type="number" min="1" max="65535" value="1883"></label>
+        </div>
+        <label class="checkbox-label"><input name="tls" type="checkbox"> {{ tr("Use TLS") }}</label>
+        <label>{{ tr("Authentication") }}
+          <select name="auth"><option value="anonymous">{{ tr("Anonymous") }}</option><option value="credentials">{{ tr("Username and password") }}</option></select>
+        </label>
+      </fieldset>
+      <div id="credentials" class="form-columns credentials" hidden>
+        <label>{{ tr("Username") }} <input name="username" maxlength="512" autocomplete="off"></label>
+        <label>{{ tr("Password") }} <input name="password" type="password" maxlength="1024" autocomplete="new-password"></label>
+      </div>
+      <details class="advanced" id="broker-filters">
+        <summary>{{ tr("Topic filters") }}</summary>
+        <label>{{ tr("MQTT topic filter") }} <input name="topic_filter" required maxlength="512" value="#" spellcheck="false"></label>
+        <fieldset id="topic-picker" aria-describedby="exclude-help" hidden>
+          <legend>{{ tr("Hide topics") }}</legend>
+          <p id="exclude-help" class="subtle">{{ tr("Check a branch to hide every topic under it, including new topics. Expand a branch to choose individual topics.") }}</p>
+          <p id="no-topic-choices" class="subtle" role="status"></p>
+          <div id="topic-choices"></div>
+        </fieldset>
+        <p id="filter-reset" class="subtle" hidden>{{ tr("Changing filters clears this monitor’s traffic history.") }}</p>
+      </details>
+    </div>
+    <p id="form-status" role="status"></p>
+    <div class="dialog-actions"><button type="button" id="cancel-broker" class="secondary">{{ tr("Cancel") }}</button><button type="submit" class="primary">{{ tr("Start monitoring") }}</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}
+<script defer src="{{ url_for('app_static', path='profiler.js') }}"></script>
+{% endblock %}
